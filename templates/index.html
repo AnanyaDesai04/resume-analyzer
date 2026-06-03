@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Resume Analyzer & Career Coach</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      color: #fff;
+      padding: 30px 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 8px;
+      color: #a78bfa;
+    }
+    .subtitle { text-align: center; color: #94a3b8; margin-bottom: 30px; font-size: 0.95rem; }
+
+    .card {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    label { display: block; font-size: 0.85rem; color: #c4b5fd; margin-bottom: 8px; font-weight: 600; letter-spacing: 0.05em; }
+
+    .upload-area {
+      border: 2px dashed #7c3aed;
+      border-radius: 12px;
+      padding: 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 16px;
+    }
+    .upload-area:hover { border-color: #a78bfa; background: rgba(124,58,237,0.1); }
+    .upload-area input { display: none; }
+    .upload-area .icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .upload-area p { color: #94a3b8; font-size: 0.9rem; }
+    .upload-area .file-name { color: #a78bfa; font-weight: 600; margin-top: 6px; }
+
+    textarea {
+      width: 100%;
+      height: 140px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      color: #e2e8f0;
+      padding: 14px;
+      font-size: 0.9rem;
+      resize: vertical;
+      font-family: inherit;
+      transition: border 0.3s;
+    }
+    textarea:focus { outline: none; border-color: #7c3aed; }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 0.05em;
+      margin-top: 16px;
+    }
+    button:hover { background: linear-gradient(135deg, #6d28d9, #5b21b6); transform: translateY(-1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Results */
+    #results { display: none; }
+
+    .score-ring {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .score-circle {
+      width: 130px; height: 130px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      border: 6px solid;
+      margin-bottom: 8px;
+    }
+    .score-label { color: #94a3b8; font-size: 0.85rem; }
+
+    .section-title { font-size: 0.8rem; color: #c4b5fd; font-weight: 700; letter-spacing: 0.08em; margin-bottom: 12px; text-transform: uppercase; }
+
+    .skills-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .skill-tag {
+      background: rgba(124,58,237,0.25);
+      border: 1px solid rgba(167,139,250,0.3);
+      color: #c4b5fd;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      text-transform: capitalize;
+    }
+
+    .feedback-list { list-style: none; }
+    .feedback-list li {
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      border-left: 3px solid #7c3aed;
+    }
+
+    .category-label {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .category-block { margin-bottom: 14px; }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #a78bfa;
+      display: none;
+    }
+    .spinner {
+      display: inline-block;
+      width: 36px; height: 36px;
+      border: 4px solid rgba(167,139,250,0.3);
+      border-top-color: #a78bfa;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.4);
+      color: #fca5a5;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-top: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🤖 AI Resume Analyzer</h1>
+  <p class="subtitle">Upload your resume & paste a job description to get your match score + career advice</p>
+
+  <!-- Input Card -->
+  <div class="card">
+    <label>📄 Upload Resume (PDF)</label>
+    <div class="upload-area" onclick="document.getElementById('resumeInput').click()">
+      <input type="file" id="resumeInput" accept=".pdf" onchange="onFileSelect(this)"/>
+      <div class="icon">☁️</div>
+      <p>Click to upload your PDF resume</p>
+      <div class="file-name" id="fileName">No file selected</div>
+    </div>
+
+    <label>💼 Paste Job Description</label>
+    <textarea id="jobDesc" placeholder="Paste the full job description here...&#10;&#10;Example: We are looking for a Python developer with experience in Machine Learning, Flask, and SQL..."></textarea>
+
+    <button id="analyzeBtn" onclick="analyze()">🔍 Analyze My Resume</button>
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Analyzing your resume with AI...</p>
+  </div>
+
+  <!-- Results Card -->
+  <div id="results">
+    <div class="card">
+      <div class="score-ring">
+        <div class="score-circle" id="scoreCircle">0%</div>
+        <div class="score-label">Resume-Job Match Score</div>
+      </div>
+
+      <div class="section-title">🛠 Skills Detected</div>
+      <div id="skillsOutput" style="margin-bottom:20px;"></div>
+
+      <div class="section-title">💡 Career Coach Feedback</div>
+      <ul class="feedback-list" id="feedbackList"></ul>
+    </div>
+  </div>
+
+  <script>
+    let selectedFile = null;
+
+    function onFileSelect(input) {
+      selectedFile = input.files[0];
+      document.getElementById('fileName').textContent = selectedFile ? selectedFile.name : 'No file selected';
+    }
+
+    function getScoreColor(score) {
+      if (score >= 75) return '#22c55e';
+      if (score >= 50) return '#eab308';
+      if (score >= 30) return '#f97316';
+      return '#ef4444';
+    }
+
+    async function analyze() {
+      const jobDesc = document.getElementById('jobDesc').value.trim();
+      const errBox = document.getElementById('errorBox');
+
+      errBox.style.display = 'none';
+
+      if (!selectedFile) { showError('Please upload a PDF resume.'); return; }
+      if (!jobDesc)       { showError('Please paste a job description.'); return; }
+
+      const formData = new FormData();
+      formData.append('resume', selectedFile);
+      formData.append('job_desc', jobDesc);
+
+      document.getElementById('analyzeBtn').disabled = true;
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('results').style.display = 'none';
+
+      try {
+        const res  = await fetch('/analyze', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('analyzeBtn').disabled = false;
+
+        if (data.error) { showError(data.error); return; }
+
+        renderResults(data);
+      } catch (e) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('analyzeBtn').disabled = false;
+        showError('Network error. Is the Flask server running?');
+      }
+    }
+
+    function renderResults(data) {
+      // Score
+      const circle = document.getElementById('scoreCircle');
+      circle.textContent = data.score + '%';
+      circle.style.borderColor = getScoreColor(data.score);
+      circle.style.color = getScoreColor(data.score);
+
+      // Skills
+      const skillsDiv = document.getElementById('skillsOutput');
+      skillsDiv.innerHTML = '';
+      if (Object.keys(data.skills).length === 0) {
+        skillsDiv.innerHTML = '<p style="color:#94a3b8;font-size:0.9rem;">No standard skills detected. Ensure skills are clearly listed.</p>';
+      } else {
+        for (const [category, items] of Object.entries(data.skills)) {
+          const block = document.createElement('div');
+          block.className = 'category-block';
+          block.innerHTML = `<div class="category-label">${category}</div>
+            <div class="skills-grid">${items.map(s => `<span class="skill-tag">${s}</span>`).join('')}</div>`;
+          skillsDiv.appendChild(block);
+        }
+      }
+
+      // Feedback
+      const list = document.getElementById('feedbackList');
+      list.innerHTML = data.feedback.map(f => `<li>${f}</li>`).join('');
+
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = '⚠️ ' + msg;
+      box.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
